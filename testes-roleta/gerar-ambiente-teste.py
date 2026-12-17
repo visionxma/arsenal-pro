@@ -43,6 +43,9 @@ AVISO = '''
 
 TROCAS = [
     ('"cj-corujao"', '"cj-TESTE"'),
+    # o painel le as linhas dos times pelo prefixo (ID_TIME, tela "Times e links");
+    # sem esta troca o gerador parava no assert e o teste nao nascia (17/12/2026)
+    ('"cj-corujao__"', '"cj-TESTE__"'),
     ("q1vcjZHdCejBqSJeQSXBKCNC", "TESTE-NAO-PRODUCAO"),
     ('BroadcastChannel("cj-cmd")', 'BroadcastChannel("cj-cmd-TESTE")'),
     ('"roleta_estado"', '"roleta_estado_teste"'),

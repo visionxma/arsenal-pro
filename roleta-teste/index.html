@@ -630,6 +630,8 @@
   @media (max-width:600px){
     .wrap{ padding:16px 16px 44px; }
     .wheel-wrap{ width:min(90vw,52vh,400px); }
+    /* halo da roleta cabe na margem lateral (o -16% passava 37px da tela a 390px) */
+    .wheel-wrap::before{ inset:-5%; }
     .cta{ padding:18px 26px; }
     .live{ padding:22px 18px 20px; }
     .bg-chart{ height:34vh; opacity:.55; }
@@ -737,7 +739,7 @@
 
           <!-- fs-right: em tela cheia vira a coluna da direita (display:contents fora dela) -->
           <div class="fs-brand fs-only">
-            <span>Corujão de Traders</span>
+            <span id="marcaTime">Corujão de Traders</span>
           </div>
 
           <div class="fs-right">
@@ -798,6 +800,37 @@
 
   <div class="toast glass" id="toast" role="status"></div>
 
+<script>
+/* ===== Roleta por TIME (16/10/2026) =====
+   ?time=<slug> transforma esta página numa roleta própria daquele time: sala,
+   linha no banco, canal do navegador e chaves locais ganham o sufixo do time,
+   então cada time sorteia só entre os seus, sem tocar na roleta geral (sem
+   parâmetro tudo continua exatamente como antes). */
+var TIMES_CJ = [
+  /* 17/12/2026: o time passou a se chamar Trader One (nome do safirionbr.com/traders).
+     O slug continua "mulheres": ele é a chave da linha no banco e da lista guardada
+     no navegador do operador; trocar o slug deixaria a roleta do time vazia. */
+  { slug:"mulheres",   nome:"Trader One",          quando:"Líder Mizag" },
+  { slug:"vingadores", nome:"Time dos Vingadores", quando:"Líder Rafael Santos" },
+  { slug:"amem",       nome:"Time do Amém",        quando:"Líder Jhon Heverton" },
+  { slug:"fechamento", nome:"Time do Fechamento",  quando:"Líder Jhonatan" },
+  /* 17/12/2026: roleta própria do Trade Rush (lista do Márcio). `solo` = não é time
+     do Corujão: o título e a marca da tela mostram só "Trade Rush". */
+  { slug:"traderush",  nome:"Trade Rush",          quando:"Roleta dos Traders Rush", solo:true }
+];
+var TIME = (function(){
+  try {
+    var t = (new URLSearchParams(location.search).get("time") || "").toLowerCase().trim();
+    if (t === "madruga") t = "vingadores";   // link antigo do Time da Madruga (06/11/2026)
+    if (t === "traderone" || t === "trader-one") t = "mulheres";   // nome novo do time (17/12/2026)
+    if (t === "trade-rush" || t === "rush") t = "traderush";
+    return TIMES_CJ.some(function(x){ return x.slug === t; }) ? t : "";
+  } catch (e) { return ""; }
+})();
+var TIME_INFO = TIMES_CJ.filter(function(x){ return x.slug === TIME; })[0] || null;
+function K(k){ return TIME ? k + "__" + TIME : k; }
+function comTime(caminho){ return TIME ? caminho + "?time=" + TIME : caminho; }
+</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.8/dist/umd/supabase.min.js" integrity="sha384-Tve8O+C6PBzsIMK/IRCwHbi8fyEzXIlIs6OfVBZHubplwYhaQF/4Mzxqgg+pp/oy" crossorigin="anonymous"></script>
 <script>
 "use strict";
@@ -823,11 +856,16 @@
   check();
 })();
 /* ================= Dados ================= */
-const LS_EXPERTS = "cj_experts_v6";
-const LS_CFG     = "cj_cfg_v2";
-const LS_HIST    = "cj_hist_v1";
-const LS_RODADA  = "cj_rodada_v1";
-const LS_LIVE    = "cj_live_state_v1";
+/* time `solo` (Trade Rush, 17/12/2026) não é do Corujão: título e marca levam só o nome dele */
+if (TIME_INFO){ document.title = TIME_INFO.solo ? "Roleta · " + TIME_INFO.nome : "Roleta · " + TIME_INFO.nome + " — Corujão de Traders"; document.addEventListener("DOMContentLoaded", function(){ var m = document.getElementById("marcaTime"); if (m) m.textContent = TIME_INFO.solo ? TIME_INFO.nome : "Corujão · " + TIME_INFO.nome; }); }
+/* v7 (06/11/2026): o banco mudou de projeto e a lista veio do ranking do Corujão. A chave local
+   antiga (v6) guardava a lista de antes; mesclada com a do banco, trazia de volta quem saiu e
+   gravava a soma no banco. Chave nova = todo navegador começa da lista do banco. */
+const LS_EXPERTS = K("cj_experts_v7");
+const LS_CFG     = K("cj_cfg_v2");
+const LS_HIST    = K("cj_hist_v1");
+const LS_RODADA  = K("cj_rodada_v1");
+const LS_LIVE    = K("cj_live_state_v1");
 
 /* Os 16 experts = uma foto para cada arquivo em assets/experts/ */
 const DEFAULT_EXPERTS = [
@@ -1341,7 +1379,7 @@ function setLiveCard(state){ // idle | live | done
 }
 function setLive(state){
   save(LS_LIVE, state);
-  try { new BroadcastChannel("cj-live").postMessage(state); } catch {}
+  try { new BroadcastChannel(K("cj-live")).postMessage(state); } catch {}
   syncSend(Object.assign({ type:"live" }, state));
 }
 function showWinner(e){
@@ -1617,7 +1655,7 @@ const MUTE = (function(){
 })();
 
 /* ================= Painel Admin externo (admin/) ================= */
-function openAdminPage(){ window.open("admin/", "_blank", "noopener"); }
+function openAdminPage(){ window.open(comTime("admin/"), "_blank", "noopener"); }
 document.getElementById("adminHot").addEventListener("dblclick", openAdminPage);
 document.addEventListener("keydown", e => {
   if ((e.key === "A" || e.key === "a") && e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey){
@@ -1655,11 +1693,11 @@ window.addEventListener("storage", ev => {
 });
 const SYNC_URL  = "https://ujwovqskcffrriepehal.supabase.co";
 const SYNC_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVqd292cXNrY2ZmcnJpZXBlaGFsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk4NzI5MjgsImV4cCI6MjEwNTQ0ODkyOH0.PI1NG94OYPrpNnagOUnHm2jz185-7ofn6Wegr23bigA";
-const SYNC_ROOM = "cj-TESTE";
+const SYNC_ROOM = K("cj-TESTE");
 const SYNC_KEY  = "TESTE-NAO-PRODUCAO";
 let syncCh = null, syncOn = false;
 /* último link da live recebido de um admin autenticado (url + token que o validou) */
-let LIVE_URL = { url: (function(){ try { return localStorage.getItem("cj_live_url_v1") || null; } catch { return null; } })(), t: null };
+let LIVE_URL = { url: (function(){ try { return localStorage.getItem(K("cj_live_url_v1")) || null; } catch { return null; } })(), t: null };
 /* CANAL LOCAL (rede de seguranca, 18/09/2026)
    O canal pela internet (Supabase Realtime) pode estar fora do ar — foi o que
    aconteceu: o projeto sumiu e painel e roleta ficaram sem se falar. Este
@@ -1667,7 +1705,7 @@ let LIVE_URL = { url: (function(){ try { return localStorage.getItem("cj_live_ur
    nada externo, entao o operador continua comandando a roleta com o painel
    aberto na mesma maquina. Como e restrito ao proprio navegador, nao precisa
    (nem tem como) exigir token: ninguem de fora consegue falar por aqui. */
-const CMD_CH = (() => { try { return new BroadcastChannel("cj-cmd-TESTE"); } catch { return null; } })();
+const CMD_CH = (() => { try { return new BroadcastChannel(K("cj-cmd")); } catch { return null; } })();
 function syncSend(o){
   const msg = Object.assign({ k: SYNC_KEY }, o);
   try { if (CMD_CH) CMD_CH.postMessage(msg); } catch {}
@@ -1702,11 +1740,11 @@ function safeRebuild(){
    poder MESCLAR em vez de substituir. Antes ela adotava a lista de qualquer
    painel em bloco, entao o ultimo a falar vencia — com varias maquinas no mesmo
    login, uma desatualizada apagava o que a outra tinha acabado de corrigir. */
-const LS_TUMBAS = "cj_experts_tumbas_v1";
+const LS_TUMBAS = K("cj_experts_tumbas_v2");
 /* Maior relogio logico ja visto. A roleta nao edita nada, mas precisa guardar
    isso para entregar a um painel recem-aberto: sem esse numero ele comecaria do
    zero e TODA edicao dele perderia para as outras maquinas. */
-const LS_REV_VISTO = "cj_rev_visto_v1";
+const LS_REV_VISTO = K("cj_rev_visto_v1");
 let revVisto = parseInt(localStorage.getItem(LS_REV_VISTO) || "0", 10) || 0;
 function anotarRev(v){
   const n = parseInt(v, 10) || 0;
@@ -1715,28 +1753,12 @@ function anotarRev(v){
 let tumbas = load(LS_TUMBAS, {});
 if (!tumbas || typeof tumbas !== "object" || Array.isArray(tumbas)) tumbas = {};
 const carimbo = e => parseInt(e && e.updatedAt, 10) || 0;
-/* EMPATE DE CARIMBO (18/09/2026) — o furo que fazia duas maquinas do mesmo login
-   ficarem diferentes PARA SEMPRE. Duas pessoas editando o mesmo expert no MESMO
-   milissegundo geram o mesmo carimbo; com "maior vence", nenhum vence e cada
-   maquina ficava com a sua versao, sem nada para corrigir depois.
-   O desempate precisa dar o MESMO resultado em qualquer maquina, sem ninguem
-   combinar nada: comparamos o conteudo em texto. E estavel, nao depende da ordem
-   de chegada e vale tanto aqui quanto na roleta. */
-function textoCanonico(e){
-  return JSON.stringify([ String(e.id), String(e.name || ""), !!e.active,
-    (e.minutes === 0 || e.minutes) ? String(e.minutes) : "", String(e.photo || "") ]);
-}
-function versaoQuePrevalece(a, b){
-  const ca = carimbo(a), cb = carimbo(b);
-  if (ca !== cb) return ca > cb ? a : b;
-  return textoCanonico(a) >= textoCanonico(b) ? a : b;
-}
 function mesclarExperts(listaA, tumbasA, listaB, tumbasB){
   const porId = new Map();
   const absorve = lista => (Array.isArray(lista) ? lista : []).forEach(e => {
     if (!e || !e.id) return;
     const atual = porId.get(e.id);
-    porId.set(e.id, atual ? versaoQuePrevalece(atual, e) : e);
+    if (!atual || carimbo(e) > carimbo(atual)) porId.set(e.id, e);
   });
   absorve(listaA); absorve(listaB);
   const tum = Object.assign({}, tumbasA || {});
@@ -1778,9 +1800,8 @@ function applyAdminState(m){
    recusa escrita anonima. Serve para a roleta subir ja com a lista certa quando
    e aberta num computador novo e nao ha painel no ar para responder. Sem a
    tabela, nada muda: ela percebe uma vez e nao tenta mais. */
-const EST_TABELA_NOME = "roleta_estado_teste";
-const EST_REST = SYNC_URL + "/rest/v1/" + EST_TABELA_NOME;
-const EST_ID   = "cj-TESTE";
+const EST_REST = SYNC_URL + "/rest/v1/roleta_estado_teste";
+const EST_ID   = K("cj-TESTE");
 let estadoNoServidor = null;
 async function adotarDoServidor(){
   if (estadoNoServidor === false) return false;
@@ -1794,10 +1815,16 @@ async function adotarDoServidor(){
     const linha = Array.isArray(linhas) && linhas.length ? linhas[0] : null;
     if (!linha) return false;
     const rev = parseInt(linha.rev, 10) || 0;
-    revVistoServidor = rev;
     /* o relogio de ANTES: applyAdminState ja anota o do servidor, e comparar
        depois daria empate — a rodada guardada nunca seria adotada. */
     const revAntes = revVisto;
+    /* RODA VAZIA NO AR (17/10/2026): roleta sem ninguem ativo e servidor com
+       gente ativa = a copia deste navegador e que esta errada (lapide ou
+       desativacao que nunca chegou ao banco). Ai o servidor vence por inteiro,
+       em vez de mesclar e deixar a copia velha apagar todo mundo. */
+    if (Array.isArray(linha.experts) && linha.experts.some(e => e && e.active) && !activeExperts().length){
+      experts = []; tumbas = {};
+    }
     if (Array.isArray(linha.experts) && linha.experts.length)
       applyAdminState({ experts: linha.experts, tumbas: linha.tumbas, cfg: linha.cfg, rev });
     if (rev > revAntes || !sorteados.length)
@@ -1860,7 +1887,7 @@ async function tratarMsg(m, local){
       case "liveUrl": {
         // guarda o link + o token que o autenticou, para reencaminhar ao Corujão
         const u = (function(x){ try { const p = new URL(String(x)); return (p.protocol==="https:"||p.protocol==="http:") ? p.href : null; } catch { return null; } })(m.url);
-        if (u){ LIVE_URL = { url:u, t:m.t }; try { localStorage.setItem("cj_live_url_v1", u); } catch {} }
+        if (u){ LIVE_URL = { url:u, t:m.t }; try { localStorage.setItem(K("cj_live_url_v1"), u); } catch {} }
         break;
       }
       case "force":
@@ -1912,13 +1939,7 @@ async function tratarMsg(m, local){
     const m = payload || {};
     if (m.k !== SYNC_KEY) return;
     tratarMsg(m, false);
-  }).on("postgres_changes", { event:"UPDATE", schema:"public", table: EST_TABELA_NOME, filter: "id=eq." + EST_ID },
-       payload => {
-         const rev = payload && payload.new ? (parseInt(payload.new.rev, 10) || 0) : 0;
-         if (rev && rev === revVistoServidor) return;
-         adotarDoServidor();
-       })
-    .subscribe(st => {
+  }).subscribe(st => {
     syncOn = st === "SUBSCRIBED";
     if (syncOn){
       /* Ao conectar/reconectar, a roleta anuncia presença E pede a lista atual
@@ -1949,27 +1970,14 @@ if (CMD_CH){
 
 /* A memoria do servidor nao depende de ninguem estar no ar: consulta sempre. */
 setTimeout(adotarDoServidor, 1200);
-/* E nunca ficar diferente do resto (18/09/2026): se uma mensagem em tempo real
-   se perder, a roleta ficaria com uma lista velha ate alguem recarregar a
-   pagina da transmissao — que ninguem recarrega no meio da live. De 15 em 15
-   segundos ela confere so o numero da versao no servidor e, se mudou, relê.
-   Custa uma linha de resposta e nunca destroi nada: o que vem e mesclado. */
-let revVistoServidor = 0;
-async function conferirVersaoServidor(){
-  if (estadoNoServidor === false) return;
-  try {
-    const r = await fetch(EST_REST + "?id=eq." + encodeURIComponent(EST_ID) + "&select=rev",
-                          { headers: { "apikey": SYNC_ANON } });
-    if (!r.ok) return;
-    const l = await r.json();
-    const rev = (Array.isArray(l) && l.length) ? (parseInt(l[0].rev, 10) || 0) : 0;
-    if (rev && rev !== revVistoServidor){ revVistoServidor = rev; await adotarDoServidor(); }
-  } catch {}
-}
-setInterval(conferirVersaoServidor, 15000);
+/* Uma leitura so nao basta (17/10/2026): a roleta de um time aberta num
+   navegador novo nasce vazia, e se aquela unica leitura falhasse (rede
+   piscando, fonte do OBS ainda carregando) a roda ficava vazia na live ate um
+   painel publicar. Enquanto nao houver ninguem ativo, pergunta de novo. */
+setInterval(() => { if (!spinning && !activeExperts().length) adotarDoServidor(); }, 4000);
 
 /* ================= Redundância: principal + reserva ================= */
-const LS_HB = "cj_roleta_hb";
+const LS_HB = K("cj_roleta_hb");
 const INST_ID = "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 let isPrimary = false;
 const readHB = () => load(LS_HB, null);

@@ -94,7 +94,7 @@ GitHub Pages, sem nenhuma configuração de servidor.
 | `/edlaine/` | `edlaine/index.html` | LP do Arsenal Pro da Edlaine trader (checkout PerfectPay próprio) |
 | `/corujao/` | `corujao/index.html` | Pré-página do Corujão de Traders (pôster do evento); CTA vai para o Google Meet do evento |
 | `/roleta/` | `roleta/index.html` | Roleta dos Experts (pública, exibida na live) |
-| `/roleta/?time=<slug>` | `roleta/index.html` | Roleta de UM time (`mulheres`, `vingadores`, `amem`, `fechamento`; `madruga` abre `vingadores`): só os traders do time, sala e linha próprias |
+| `/roleta/?time=<slug>` | `roleta/index.html` | Roleta de UM time (`mulheres` = Trader One, `vingadores`, `amem`, `fechamento`, `traderush` = Trade Rush; `madruga` abre `vingadores`, `traderone` abre `mulheres`, `rush`/`trade-rush` abrem `traderush`): só os traders do time, sala e linha próprias. Linha nova no banco: `~/.jarvis/arsenal-roleta/semear_linha.py <json>` no Mac (não sobrescreve sem `--forcar`) |
 | `/roleta/ranking/` | `roleta/ranking/index.html` | Ranking dos times por depósitos, ao vivo (lê a linha `cj-ranking`) |
 
 As LPs por expert são cópias da landing; as diferenças são a const `CHECKOUT_URL`

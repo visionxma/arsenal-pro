@@ -1265,15 +1265,23 @@
    então cada time sorteia só entre os seus, sem tocar na roleta geral (sem
    parâmetro tudo continua exatamente como antes). */
 var TIMES_CJ = [
-  { slug:"mulheres",   nome:"Time das Mulheres",   quando:"Líder Mizag" },
+  /* 17/12/2026: o time passou a se chamar Trader One (nome do safirionbr.com/traders).
+     O slug continua "mulheres": ele é a chave da linha no banco e da lista guardada
+     no navegador do operador; trocar o slug deixaria a roleta do time vazia. */
+  { slug:"mulheres",   nome:"Trader One",          quando:"Líder Mizag" },
   { slug:"vingadores", nome:"Time dos Vingadores", quando:"Líder Rafael Santos" },
   { slug:"amem",       nome:"Time do Amém",        quando:"Líder Jhon Heverton" },
-  { slug:"fechamento", nome:"Time do Fechamento",  quando:"Líder Jhonatan" }
+  { slug:"fechamento", nome:"Time do Fechamento",  quando:"Líder Jhonatan" },
+  /* 17/12/2026: roleta própria do Trade Rush (lista do Márcio). `solo` = não é time
+     do Corujão: o título e a marca da tela mostram só "Trade Rush". */
+  { slug:"traderush",  nome:"Trade Rush",          quando:"Roleta dos Traders Rush", solo:true }
 ];
 var TIME = (function(){
   try {
     var t = (new URLSearchParams(location.search).get("time") || "").toLowerCase().trim();
     if (t === "madruga") t = "vingadores";   // link antigo do Time da Madruga (06/11/2026)
+    if (t === "traderone" || t === "trader-one") t = "mulheres";   // nome novo do time (17/12/2026)
+    if (t === "trade-rush" || t === "rush") t = "traderush";
     return TIMES_CJ.some(function(x){ return x.slug === t; }) ? t : "";
   } catch (e) { return ""; }
 })();
@@ -3455,6 +3463,9 @@ render(); renderLive();
   const tbTime = document.getElementById("tbTime");
   if (tbTime && TIME_INFO) tbTime.textContent = TIME_INFO.nome.replace(/^Time d[aeo]s? /, "");
   if (TIME_INFO) document.title = "Admin · " + TIME_INFO.nome + " · Roleta dos Experts";
+  /* time `solo` (Trade Rush, 17/12/2026) não é do Corujão: o grupo do menu não diz "Corujão" */
+  const sbGrupoTimes = document.querySelector(".sb-nav .sb-group");
+  if (sbGrupoTimes && TIME_INFO && TIME_INFO.solo) sbGrupoTimes.textContent = "Roletas por time";
   const lnkAbrir = document.getElementById("lnkAbrirRoleta");
   if (lnkAbrir) lnkAbrir.href = comTime("../");
   const lnkRanking = document.getElementById("lnkRanking");
@@ -3496,15 +3507,18 @@ render(); renderLive();
   const expertsDo = slug => ((TIME && slug === TIME && Array.isArray(experts) && experts.length) ? experts : (dadosTimes[slug] || [])).filter(e => e && e.active !== false);
 
   const validos = () => rk.lanc.filter(l => !rk.apagados[l.id] && Number.isFinite(+l.valor) && +l.valor > 0);
+  /* o ranking de depósitos é a disputa entre os times do Corujão: time `solo` (Trade Rush)
+     fica fora dele, do placar e da lista de lançar (a página pública do ranking não o conhece) */
+  const TIMES_RANKING = TIMES_CJ.filter(x => !x.solo);
   function totais(){
     const t = {};
-    TIMES_CJ.forEach(x => { t[x.slug] = { soma:0, qtd:0 }; });
+    TIMES_RANKING.forEach(x => { t[x.slug] = { soma:0, qtd:0 }; });
     validos().forEach(l => { if (t[l.time]){ t[l.time].soma += +l.valor; t[l.time].qtd++; } });
     return t;
   }
   function ordem(){
     const t = totais();
-    return TIMES_CJ.map((x, i) => Object.assign({ i }, x, t[x.slug]))
+    return TIMES_RANKING.map((x, i) => Object.assign({ i }, x, t[x.slug]))
       .sort((a, b) => (b.soma - a.soma) || (b.qtd - a.qtd) || (a.i - b.i));
   }
 
@@ -3538,7 +3552,7 @@ render(); renderLive();
         const meta = el("div", "eq-meta");
         const av = el("div", "eq-av");
         lista.slice(0, 6).forEach(e => { const im = el("img"); im.src = photoOf(e); im.alt = ""; im.title = e.name; av.append(im); });
-        meta.append(av, el("span", null, (carregou ? lista.length : "…") + " traders · " + BRL.format(t[x.slug].soma)));
+        meta.append(av, el("span", null, (carregou ? lista.length : "…") + " traders" + (t[x.slug] ? " · " + BRL.format(t[x.slug].soma) : "")));
         card.append(meta);
       }
       card.append(blocoLink("Roleta do time (live)", linkRoleta(x.slug)), blocoLink("Painel deste time", linkAdmin(x.slug)));
@@ -3564,7 +3578,8 @@ render(); renderLive();
   const dpLancar = document.getElementById("dpLancar");
   let assinaturaSelect = "";
   function renderSelect(){
-    const ordemTimes = TIME ? [TIME].concat(TIMES_CJ.map(t => t.slug).filter(s => s !== TIME)) : TIMES_CJ.map(t => t.slug);
+    const slugsRk = TIMES_RANKING.map(t => t.slug);
+    const ordemTimes = (TIME && slugsRk.includes(TIME)) ? [TIME].concat(slugsRk.filter(s => s !== TIME)) : slugsRk;
     const grupos = ordemTimes.map(slug => [slug, expertsDo(slug).map(e => [e.id, e.name, e.conta || ""])]);
     const ass = JSON.stringify(grupos);
     if (ass === assinaturaSelect || document.activeElement === dpTrader) return;

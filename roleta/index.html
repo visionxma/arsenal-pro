@@ -784,15 +784,23 @@
    então cada time sorteia só entre os seus, sem tocar na roleta geral (sem
    parâmetro tudo continua exatamente como antes). */
 var TIMES_CJ = [
-  { slug:"mulheres",   nome:"Time das Mulheres",   quando:"Líder Mizag" },
+  /* 17/12/2026: o time passou a se chamar Trader One (nome do safirionbr.com/traders).
+     O slug continua "mulheres": ele é a chave da linha no banco e da lista guardada
+     no navegador do operador; trocar o slug deixaria a roleta do time vazia. */
+  { slug:"mulheres",   nome:"Trader One",          quando:"Líder Mizag" },
   { slug:"vingadores", nome:"Time dos Vingadores", quando:"Líder Rafael Santos" },
   { slug:"amem",       nome:"Time do Amém",        quando:"Líder Jhon Heverton" },
-  { slug:"fechamento", nome:"Time do Fechamento",  quando:"Líder Jhonatan" }
+  { slug:"fechamento", nome:"Time do Fechamento",  quando:"Líder Jhonatan" },
+  /* 17/12/2026: roleta própria do Trade Rush (lista do Márcio). `solo` = não é time
+     do Corujão: o título e a marca da tela mostram só "Trade Rush". */
+  { slug:"traderush",  nome:"Trade Rush",          quando:"Roleta dos Traders Rush", solo:true }
 ];
 var TIME = (function(){
   try {
     var t = (new URLSearchParams(location.search).get("time") || "").toLowerCase().trim();
     if (t === "madruga") t = "vingadores";   // link antigo do Time da Madruga (06/11/2026)
+    if (t === "traderone" || t === "trader-one") t = "mulheres";   // nome novo do time (17/12/2026)
+    if (t === "trade-rush" || t === "rush") t = "traderush";
     return TIMES_CJ.some(function(x){ return x.slug === t; }) ? t : "";
   } catch (e) { return ""; }
 })();
@@ -825,7 +833,8 @@ function comTime(caminho){ return TIME ? caminho + "?time=" + TIME : caminho; }
   check();
 })();
 /* ================= Dados ================= */
-if (TIME_INFO){ document.title = "Roleta · " + TIME_INFO.nome + " — Corujão de Traders"; document.addEventListener("DOMContentLoaded", function(){ var m = document.getElementById("marcaTime"); if (m) m.textContent = "Corujão · " + TIME_INFO.nome; }); }
+/* time `solo` (Trade Rush, 17/12/2026) não é do Corujão: título e marca levam só o nome dele */
+if (TIME_INFO){ document.title = TIME_INFO.solo ? "Roleta · " + TIME_INFO.nome : "Roleta · " + TIME_INFO.nome + " — Corujão de Traders"; document.addEventListener("DOMContentLoaded", function(){ var m = document.getElementById("marcaTime"); if (m) m.textContent = TIME_INFO.solo ? TIME_INFO.nome : "Corujão · " + TIME_INFO.nome; }); }
 /* v7 (06/11/2026): o banco mudou de projeto e a lista veio do ranking do Corujão. A chave local
    antiga (v6) guardava a lista de antes; mesclada com a do banco, trazia de volta quem saiu e
    gravava a soma no banco. Chave nova = todo navegador começa da lista do banco. */
