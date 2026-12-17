@@ -2988,7 +2988,20 @@ function safeLiveUrl(u){
   try { const p = new URL(String(u)); return (p.protocol === "https:" || p.protocol === "http:") ? p.href : null; }
   catch { return null; }
 }
+/* time `solo` (Trade Rush, 17/12/2026) não é do Corujão e não tem página de live
+   ligada a este painel: o link não se salva na chave comum (`cj_live_url_v1`, que o
+   painel geral reenvia ao Corujão) nem sai pela sala geral. Os 4 times e o geral
+   seguem exatamente como antes. */
+const LIVE_SOLO = !!(TIME_INFO && TIME_INFO.solo);
+const MSG_LIVE_SOLO = "O " + (TIME_INFO ? TIME_INFO.nome : "") + " não tem página de live ligada a este painel: nada foi salvo nem enviado. O botão \u201cEntrar na live\u201d do Corujão continua como está.";
 function showLiveUrl(){
+  if (LIVE_SOLO){
+    liveUrlNow.textContent = "nenhum (sem página de live)";
+    if (liveUrlTag){ liveUrlTag.textContent = "Sem live"; liveUrlTag.className = "tag tag-mut"; }
+    const sub = fLiveUrl.closest(".field") && fLiveUrl.closest(".field").querySelector(".sub");
+    if (sub) sub.textContent = "O " + TIME_INFO.nome + " não tem página de live: este campo não muda o botão do Corujão.";
+    return;
+  }
   const u = localStorage.getItem(LS_LIVE_URL);
   liveUrlNow.textContent = u ? u : "padrão (Google Meet)";
   if (liveUrlTag){
@@ -2999,26 +3012,29 @@ function showLiveUrl(){
 }
 /* reenvia o link atual (para a página do Corujão que acabou de conectar) */
 function sendLiveUrl(){
+  if (LIVE_SOLO) return;
   const u = localStorage.getItem(LS_LIVE_URL);
   if (u) syncSend({ type:"liveUrl", url:u });
 }
 /* painel de time: a página do Corujão escuta a sala GERAL, então o link salvo
    aqui sai também por ela (só no salvar, para um painel de time antigo nunca
-   responder por cima do link novo do geral) */
+   responder por cima do link novo do geral). Time `solo` não abre este canal. */
 let liveCh = null, liveOn = false;
-if (TIME && SB){
+if (TIME && SB && !LIVE_SOLO){
   try {
     liveCh = SB.channel("cj-corujao", { config: { broadcast: { self:false } } });
     liveCh.subscribe(st => { liveOn = st === "SUBSCRIBED"; });
   } catch { liveCh = null; }
 }
 function enviaLiveUrl(url){
+  if (LIVE_SOLO) return false;
   const ok = syncSend({ type:"liveUrl", url });
   if (!liveCh || !liveOn) return TIME ? false : ok;
   try { liveCh.send({ type:"broadcast", event:"msg", payload:{ k:SYNC_KEY, t:authTok, type:"liveUrl", url } }); return true; }
   catch { return TIME ? false : ok; }
 }
 document.getElementById("btnSaveLiveUrl").addEventListener("click", () => {
+  if (LIVE_SOLO){ toast(MSG_LIVE_SOLO); return; }
   const raw = fLiveUrl.value.trim();
   if (!raw){ toast("Informe o link da live."); return; }
   const url = safeLiveUrl(raw);
@@ -3032,6 +3048,7 @@ document.getElementById("btnSaveLiveUrl").addEventListener("click", () => {
     toast("Sincronização offline — o link foi salvo e será enviado ao reconectar.");
 });
 document.getElementById("btnCopyLiveUrl").addEventListener("click", async () => {
+  if (LIVE_SOLO){ toast("O " + TIME_INFO.nome + " não tem link de live — nada para copiar."); return; }
   const u = localStorage.getItem(LS_LIVE_URL);
   if (!u){ toast("O link em uso é o padrão da página do Corujão — nada para copiar."); return; }
   try { await navigator.clipboard.writeText(u); toast("Link copiado."); }
