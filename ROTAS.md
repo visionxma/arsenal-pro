@@ -146,6 +146,8 @@ com o nome do expert. As páginas não têm rodapé (removido junto com a marca 
   (a tabela não tem política de INSERT; idempotente, `--forcar` regrava).
 - Exceção de propósito: o link da live (`cj_live_url_v1`) é UM só; o painel de time manda o
   link salvo também na sala geral `cj-corujao`, que é a que `corujao/index.html` escuta.
+  Time `solo` (Trade Rush, 17/12/2026) não é do Corujão: o painel dele não abre a sala geral,
+  não grava `cj_live_url_v1` e avisa que não tem página de live ligada.
 - Depósitos: linha `cj-ranking`, `cfg = { lanc:[{id,time,expert,nome,valor,t}], apagados:{id:ms} }`.
   Só se acrescenta e se apaga por lápide; gravar = ler, mesclar, PATCH e conferir. Lança-se
   no painel ("Depósitos e ranking"); não há integração com a corretora.
